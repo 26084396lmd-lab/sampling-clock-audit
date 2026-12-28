@@ -1,0 +1,9 @@
+import {
+  "local-prototype/sampling_clock_audit" @audit,
+  "moonbitlang/core/env" @env,
+  "moonbitlang/core/string" @string,
+  "moonbitlang/core/async/fs" @fs,
+  "moonbitlang/core/async/stdio" @stdio,
+}
+supported_targets = "native"
+pkgtype(kind: "executable")
