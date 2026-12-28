@@ -1,0 +1,121 @@
+{
+  "input_issues": [
+    {
+      "line": 13,
+      "kind": "non_finite_measurement"
+    },
+    {
+      "line": 14,
+      "kind": "invalid_integer_timestamp"
+    },
+    {
+      "line": 15,
+      "kind": "blank_line"
+    }
+  ],
+  "clock": {
+    "channels": [
+      {
+        "channel": "A",
+        "first_observed_ms": "0",
+        "row_count": 9,
+        "unique_occupied_slots": 5,
+        "observed_span_slots": "6",
+        "missing_slots": "1",
+        "duplicate_rows": 1,
+        "out_of_order_rows": 3,
+        "slot_collision_rows": 2,
+        "off_grid_rows": 1,
+        "max_abs_residual_ms": "23",
+        "gaps": [
+          {
+            "after_slot": "1",
+            "before_slot": "3",
+            "after_line": 3,
+            "before_line": 7,
+            "missing_slots": "1"
+          }
+        ]
+      },
+      {
+        "channel": "B",
+        "first_observed_ms": "700",
+        "row_count": 4,
+        "unique_occupied_slots": 3,
+        "observed_span_slots": "3",
+        "missing_slots": "0",
+        "duplicate_rows": 1,
+        "out_of_order_rows": 0,
+        "slot_collision_rows": 0,
+        "off_grid_rows": 0,
+        "max_abs_residual_ms": "0",
+        "gaps": []
+      }
+    ],
+    "events": [
+      {
+        "line": 5,
+        "channel": "A",
+        "kind": "slot_collision",
+        "timestamp_ms": "102",
+        "related_line": 3,
+        "residual_ms": "2"
+      },
+      {
+        "line": 7,
+        "channel": "A",
+        "kind": "out_of_order",
+        "timestamp_ms": "300",
+        "related_line": 6,
+        "residual_ms": "0"
+      },
+      {
+        "line": 8,
+        "channel": "A",
+        "kind": "slot_collision",
+        "timestamp_ms": "401",
+        "related_line": 6,
+        "residual_ms": "1"
+      },
+      {
+        "line": 9,
+        "channel": "A",
+        "kind": "out_of_order",
+        "timestamp_ms": "123",
+        "related_line": 8,
+        "residual_ms": "23"
+      },
+      {
+        "line": 9,
+        "channel": "A",
+        "kind": "off_grid",
+        "timestamp_ms": "123",
+        "residual_ms": "23"
+      },
+      {
+        "line": 10,
+        "channel": "A",
+        "kind": "out_of_order",
+        "timestamp_ms": "100",
+        "related_line": 8,
+        "residual_ms": "0"
+      },
+      {
+        "line": 10,
+        "channel": "A",
+        "kind": "duplicate_timestamp",
+        "timestamp_ms": "100",
+        "related_line": 3,
+        "residual_ms": "0"
+      },
+      {
+        "line": 12,
+        "channel": "B",
+        "kind": "duplicate_timestamp",
+        "timestamp_ms": "800",
+        "related_line": 11,
+        "residual_ms": "0"
+      }
+    ]
+  }
+}
