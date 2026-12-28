@@ -1,0 +1,94 @@
+// Generated file, DON'T EDIT IT
+package "local-prototype/sampling_clock_audit"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn audit(Array[Sample], Config) -> Result[Report, String]
+
+pub fn audit_csv(String, Config) -> Result[CsvReport, String]
+
+pub fn parse_csv(String) -> Result[ParsedCsv, String]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct ChannelReport {
+  channel : String
+  first_observed_ms : Int64
+  row_count : Int32
+  unique_occupied_slots : Int32
+  observed_span_slots : Int64
+  missing_slots : Int64
+  duplicate_rows : Int32
+  out_of_order_rows : Int32
+  slot_collision_rows : Int32
+  off_grid_rows : Int32
+  max_abs_residual_ms : Int64
+  gaps : Array[Gap]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Config {
+  period_ms : Int64
+  tolerance_ms : Int64
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct CsvReport {
+  input_issues : Array[InputIssue]
+  clock : Report
+}
+pub fn CsvReport::json(Self) -> String
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Event {
+  line : Int32
+  channel : String
+  kind : String
+  timestamp_ms : Int64
+  related_line : Int32?
+  residual_ms : Int64
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Gap {
+  after_slot : Int64
+  before_slot : Int64
+  after_line : Int32
+  before_line : Int32
+  missing_slots : Int64
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct InputIssue {
+  line : Int32
+  kind : String
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct ParsedCsv {
+  rows : Array[Sample]
+  issues : Array[InputIssue]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Report {
+  channels : Array[ChannelReport]
+  events : Array[Event]
+}
+
+#derive(Eq, @debug.Debug, @json.ToJson)
+pub(all) struct Sample {
+  line : Int32
+  channel : String
+  timestamp_ms : Int64
+}
+
+// Type aliases
+
+// Traits
