@@ -23,13 +23,14 @@ moon test --target native --deny-warn
 moon run -q --target native cmd/main -- 100 5 examples/synthetic.csv
 ```
 
-The arguments are **period in integer milliseconds**, **permitted absolute grid residual in milliseconds**, and **path to a local CSV**. The native CLI reads the file without editing or uploading it. Success prints JSON to stdout; invalid arguments, missing file, wrong header or invalid configuration produce exit code 2. Row-level anomalies are data results, not process errors. A result is only as useful as the supplied reference period.
+The arguments are **period in integer milliseconds**, **permitted absolute grid residual in milliseconds**, and **path to a local CSV**. The native CLI reads the file without editing or uploading it. Success prints JSON to stdout; invalid arguments, missing file, wrong header, unsupported quoting, a repeated header or invalid configuration produce exit code 2 with a diagnostic on stderr and no report. Other row-level anomalies are data results, not process errors. Successful parsing is not a guarantee of valid acquisition; review input issues and coverage, including empty reports. A result is only as useful as the supplied reference period.
 
 Use `examples/expected.json` to reproduce the demonstrator. On Linux, optionally run an independent Python-standard-library test oracle (the auditor itself never needs Python):
 
 ```sh
 moon run -q --target native cmd/main -- 100 5 examples/synthetic.csv > /tmp/sampling-report.json
 python3 tools/verify_cli.py --exe _build/native/debug/build/cmd/main/main.exe
+python3 verify_csv_boundaries.py --exe _build/native/debug/build/cmd/main/main.exe
 ```
 
 The actual executable location depends on the toolchain/build target. Supply the built native executable path to the verifier. The checked fixture is included in the repo.
@@ -45,7 +46,7 @@ timestamp_ms,channel,value
 300,sim_A,1.4
 ```
 
-- This initial version deliberately supports simple **unquoted** 3-column CSV; quoting or extra columns are flagged as unsupported, never guessed. Trim surrounding whitespace. Blank interior lines and bad records retain their physical line numbers.
+- This initial version deliberately supports simple **unquoted** 3-column CSV. A quote anywhere in a data line rejects the entire file because quoted fields can span physical lines. A repeated schema header also rejects the file because it may mark another acquisition. Supply a separately exported file for each acquisition; unmarked concatenations cannot be detected reliably. Extra columns, blank interior lines and other bad records are flagged with physical line numbers.
 - Timestamps: integer milliseconds, 0–9,000,000,000,000,000 inclusive; channel label nonempty; measurement parsed as finite double. A non-finite measurement is flagged separately but the timestamp still establishes that a sample was recorded. No measurement values appear in the report.
 - Each channel has its own independently inferred phase, first valid observed timestamp. Same period and tolerance for every channel in this version. Period 1–1e12 ms; tolerance nonnegative and strictly below half a period.
 - Off-grid timestamps and duplicates do not silently acquire slots. Out-of-order but in-grid rows can fill a slot. Multiple event labels may apply to one row.
@@ -62,10 +63,10 @@ Input text is currently read in memory and maps retain distinct timestamps and s
 
 ## Validation
 
-- 12/12 tests on linear Wasm; 12/12 on JavaScript; 12/12 native.
+- 14/14 tests on linear Wasm; 14/14 on JavaScript; 14/14 native.
 - The fixture contains two interleaved channels; A expected 5 occupied of 6 slots (1 gap), 2 slot collisions, 1 exact duplicate, 3 out-of-order rows, 1 excessive residual. B is independent with 3/3 occupied and one exact duplicate. Reports invalid timestamp, interior blank line and non-finite measurement explicitly.
 - Includes exhaustive 31 nonempty five-slot occupancy subsets, empty/single input, timestamps arriving before anchor, tolerance boundary, huge gap compression, malformed CSV and BOM, and rejected invalid inputs including integer overflow edge.
-- Independent CLI oracle executes 100 seeded synthetic datasets, checks every per-channel aggregate and gap, exact fixture output, byte-for-byte determinism, and five invalid invocations/input paths.
+- Independent CLI oracle executes 100 seeded synthetic datasets, checks every per-channel aggregate and gap, exact fixture output, byte-for-byte determinism, and five invalid invocations/input paths; the separate CSV boundary verifier checks four additional failure paths with no partial JSON, including multiline quoted content and repeated headers.
 
 ## What would distinguish this package
 

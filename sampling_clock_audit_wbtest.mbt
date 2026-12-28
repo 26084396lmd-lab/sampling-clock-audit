@@ -170,21 +170,51 @@ test "malformed input and invalid measurement differ from a missing timestamp" {
 }
 
 ///|
-test "narrow CSV dialect rejects quoted cells and wrong columns explicitly" {
-  match
-    parse_csv("timestamp_ms,channel,value\n0,\"a,b\",1\n0,only\n0,,9\n20,A,1\n") {
+test "narrow CSV dialect flags wrong columns and missing channel explicitly" {
+  match parse_csv("timestamp_ms,channel,value\n0,only\n0,,9\n20,A,1\n") {
     Ok(p) => {
       assert_eq(p.rows.length(), 1)
-      assert_eq(p.rows[0].line, 5)
+      assert_eq(p.rows[0].line, 4)
       assert_eq(p.issues, [
-        { line: 2, kind: "unsupported_quoted_csv", },
-        { line: 3, kind: "wrong_column_count", },
-        { line: 4, kind: "timestamp_or_channel_out_of_range", },
+        { line: 2, kind: "wrong_column_count", },
+        { line: 3, kind: "timestamp_or_channel_out_of_range", },
       ])
     }
     Err(e) => fail(e)
   }
   assert_true(parse_csv("wrong,header\n1,A,2\n") is Err(_))
+}
+
+///|
+test "quotes cannot turn a multiline field into apparent sample rows" {
+  let simple = "timestamp_ms,channel,value\n0,\"a,b\",1\n20,A,1\n"
+  let multiline = "timestamp_ms,channel,value\n0,A,1\n100,A,\"note\n200,A,2\nend\"\n300,A,3\n"
+  assert_eq(
+    parse_csv(simple),
+    Err("unsupported quoted CSV at line 2; use unquoted CSV"),
+  )
+  assert_eq(
+    audit_csv(multiline, config()),
+    Err("unsupported quoted CSV at line 3; use unquoted CSV"),
+  )
+}
+
+///|
+test "repeated header cannot merge independent acquisitions" {
+  let first = "timestamp_ms,channel,value\r\n0,A,1\r\n100,A,2\r\n"
+  let second = "0,A,1\r\n100,A,2\r\n"
+  let expected = Err("repeated CSV header at line 4; audit separate files")
+  assert_eq(
+    audit_csv(first + "timestamp_ms,channel,value\r\n" + second, config()),
+    expected,
+  )
+  assert_eq(
+    audit_csv(
+      first + "\u{FEFF}timestamp_ms, channel, value \r\n" + second,
+      config(),
+    ),
+    expected,
+  )
 }
 
 ///|

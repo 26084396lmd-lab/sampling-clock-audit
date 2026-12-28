@@ -23,11 +23,11 @@ moon test --target native --deny-warn
 moon run -q --target native cmd/main -- 100 5 examples/synthetic.csv
 ```
 
-Arguments: expected period in milliseconds, absolute tolerance in milliseconds, and a local CSV path. The input format is `timestamp_ms,channel,value` with exact integer timestamps; this prototype deliberately flags quoted or malformed rows instead of guessing. Channels are audited independently. Out-of-order but aligned samples can still occupy a slot, and a gap is counted only inside the observed occupied span.
+Arguments: expected period in milliseconds, absolute tolerance in milliseconds, and a local CSV path. The input format is `timestamp_ms,channel,value` with exact integer timestamps; this prototype rejects entire files with quoted content or repeated schema headers and reports other malformed rows with physical line numbers. Supply one acquisition per file; unmarked concatenations cannot be detected reliably. Channels are audited independently. Out-of-order but aligned samples can still occupy a slot, and a gap is counted only inside the observed occupied span.
 
 ## Verification / 验证
 
-The local candidate was tested from a clean re-extraction: Wasm, JS and native each **12/12 tests**; exact native output against the [expected report](examples/expected.json); an independent [100-case seeded regression oracle](tools/verify_cli.py) and five invalid-input/invocation cases. These are local software checks, not contest acceptance.
+The local candidate was tested from a clean re-extraction: Wasm, JS and native each **14/14 tests**; exact native output against the [expected report](examples/expected.json); an independent [100-case seeded regression oracle](tools/verify_cli.py) and five invalid-input/invocation cases. The additional [CSV boundary verifier](verify_csv_boundaries.py) checks four rejection cases, including multiline quotes and repeated headers, with no partial JSON output. These are local software checks, not contest acceptance.
 
 Review the detailed algorithm, limits, input contract, differentiation and AI assistance disclosure in the [pre-publication engineering design record](README.mbt.md).
 

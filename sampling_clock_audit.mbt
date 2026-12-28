@@ -312,7 +312,7 @@ fn finite_value(text : StringView) -> Bool {
 }
 
 ///|
-/// Narrow documented unquoted CSV dialect. Unsupported quoting fails explicitly.
+/// Narrow documented unquoted CSV dialect: reject unsupported record boundaries.
 /// Retain physical source line numbers and do not copy any measurement values to reports.
 pub fn parse_csv(text : String) -> Result[ParsedCsv, String] {
   let lines = Array::from_iter(text.split("\n"))
@@ -336,16 +336,25 @@ pub fn parse_csv(text : String) -> Result[ParsedCsv, String] {
       continue
     }
     if row.to_owned().contains("\"") {
-      issues.push({ line, kind: "unsupported_quoted_csv", })
-      continue
+      // A quoted field may span multiple physical lines. Reject the file so
+      // a line within that field can never be mistaken for a real sample.
+      return Err("unsupported quoted CSV at line \{line}; use unquoted CSV")
     }
     let cells = Array::from_iter(row.split(","))
     if cells.length() != 3 {
       issues.push({ line, kind: "wrong_column_count", })
       continue
     }
+    let timestamp = cells[0].trim()
     let channel = cells[1].trim().to_owned()
-    match integer(cells[0].trim()) {
+    if (timestamp == "timestamp_ms" || timestamp == "\u{FEFF}timestamp_ms") &&
+      channel == "channel" &&
+      cells[2].trim() == "value" {
+      // A second header could mark a different acquisition. No frame splitter
+      // or frame identifier is defined by this prototype.
+      return Err("repeated CSV header at line \{line}; audit separate files")
+    }
+    match integer(timestamp) {
       Some(t) => {
         if t < 0 || t > 9000000000000000L || channel == "" {
           issues.push({ line, kind: "timestamp_or_channel_out_of_range", })
